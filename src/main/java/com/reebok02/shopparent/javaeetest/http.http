@@ -1,0 +1,94 @@
+@baseUrl = http://localhost:8080/JavaEETest_war_exploded
+
+# ---------------------------------------------
+# Конвертация суммы по 3 сценариям (AB, BA, через USD).
+# Ожидаемо: 200 + JSON { baseCurrency, targetCurrency, rate, amount, convertedAmount }
+# Ошибки: 400 (параметры), 404 (курс не найден)
+# ---------------------------------------------
+# @name Exchange_Calc_RUB_to_USD
+GET {{baseUrl}}/exchange?from=RUB&to=USD&amount=10
+Accept: application/json
+
+###
+
+# ---------------------------------------------
+# Получить ЗАПИСЬ курса для пары USD→EUR из БД (прямой курс).
+# Ожидаемо: 200 + ExchangeRate (JSON); 404 — пары нет
+# ---------------------------------------------
+# @name Get_ExchangeRate_USD_EUR
+GET {{baseUrl}}/exchangeRate/USDEUR
+Accept: application/json
+
+###
+
+# ---------------------------------------------
+# Создать запись курса base→target.
+# ВАЖНО: ISO-код турецкой лиры — TRY (не TYR). С TYR будет 404 (валюта не найдена).
+# Ожидаемо: 201 + созданный ExchangeRate (JSON)
+# Ошибки: 400 (валидация), 404 (валюта не найдена), 409 (если уже существует)
+# ---------------------------------------------
+# @name Create_ExchangeRate_RUB_TRY
+POST {{baseUrl}}/exchangeRates
+Content-Type: application/x-www-form-urlencoded
+
+baseCurrencyCode=RUB&targetCurrencyCode=TRY&rate=0.4
+
+###
+
+# ---------------------------------------------
+# Список всех сохранённых курсов.
+# Ожидаемо: 200 + JSON-массив ExchangeRate[] (может быть [])
+# ---------------------------------------------
+# @name List_ExchangeRates
+GET {{baseUrl}}/exchangeRates
+Accept: application/json
+
+###
+
+# ---------------------------------------------
+# Получить информацию о валюте по коду (здесь RSD — сербский динар).
+# Ожидаемо: 200 + { id, name/fullName, code, sign }; 404 — кода нет
+# ---------------------------------------------
+# @name Get_Currency_RSD
+GET {{baseUrl}}/currency/RSD
+Accept: application/json
+
+###
+
+# ---------------------------------------------
+# Создать новую валюту.
+# Примечание: корректное имя обычно "Turkish lira".
+# Ожидаемо: 201 + созданная валюта (JSON); 409 — если код уже есть
+# ---------------------------------------------
+# @name Create_Currency_TRY
+POST {{baseUrl}}/currencies
+Content-Type: application/json
+
+{
+  "code": "TRY",
+  "fullName": "Turkish lira",
+  "sign": "₺"
+}
+
+###
+
+# ---------------------------------------------
+# Список всех валют.
+# Ожидаемо: 200 + JSON-массив Currency[] (может быть [])
+# ---------------------------------------------
+# @name List_Currencies
+GET {{baseUrl}}/currencies
+Accept: application/json
+
+###
+
+# ---------------------------------------------
+# Частичное обновление курса для пары USD→RUB: меняем rate.
+# Ожидаемо: 200 + обновлённый ExchangeRate (JSON); 404 — пары нет; 400 — rate некорректен
+# ---------------------------------------------
+# @name Patch_ExchangeRate_USD_RUB
+PATCH {{baseUrl}}/exchangeRate/USDRUB
+Accept: application/json
+Content-Type: application/x-www-form-urlencoded
+
+rate=80.05
